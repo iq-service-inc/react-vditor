@@ -30,6 +30,8 @@ export type VditorProps = Omit<IOptions, "theme" | "mode" | "upload"> & {
          */
         imageOnly?: boolean;
     };
+    /** 預設 true：br 以外的 HTML 標籤在預覽區顯示成文字。只在建立時讀取 */
+    htmlAsText?: boolean;
     className?: string;
     style?: React.CSSProperties;
 };
@@ -37,8 +39,14 @@ export type VditorProps = Omit<IOptions, "theme" | "mode" | "upload"> & {
 /** vditor 編輯器。value 是初始值；之後使用端改 value 會套用，打字觸發的 input 回傳值不會被蓋回去 */
 export declare const Vditor: React.ForwardRefExoticComponent<VditorProps & React.RefAttributes<VditorRef>>;
 
-/** props 是 Vditor.preview 的 IPreviewOptions（theme 換成 VditorTheme；mode 只給 GFM 以外的渲染器用，拿掉），加上 value、className、style */
-export type VditorPreviewProps = Omit<Partial<IPreviewOptions>, "theme" | "mode"> & {
+/** md2html 與 VditorPreview 的選項：IPreviewOptions 加上 htmlAsText */
+export type PreviewOptions = Partial<IPreviewOptions> & {
+    /** 預設 true：br 以外的 HTML 標籤顯示成文字 */
+    htmlAsText?: boolean;
+};
+
+/** props 是 PreviewOptions（theme 換成 VditorTheme；mode 只給 GFM 以外的渲染器用，拿掉），加上 value、className、style */
+export type VditorPreviewProps = Omit<PreviewOptions, "theme" | "mode"> & {
     /** 要渲染的 Markdown */
     value: string;
     /** 預設取最近的 VditorThemeProvider，沒有就是 light */
@@ -60,4 +68,4 @@ export declare const linkTransform: (html: string) => string;
 export declare const previewTransform: (html: string) => string;
 
 /** Markdown 轉 HTML，跟預覽一樣套用 previewTransform */
-export declare const md2html: (markdown: string, options?: Partial<IPreviewOptions>) => Promise<string>;
+export declare const md2html: (markdown: string, options?: PreviewOptions) => Promise<string>;

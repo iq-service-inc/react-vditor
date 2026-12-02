@@ -76,7 +76,8 @@ const html = await md2html(markdown);
 
 ### `<Vditor>`
 
-props 沿用 vditor 的 `IOptions`（[官方文件](https://github.com/Vanessa219/vditor#options)），另增 `className`, `style`；
+props 沿用 vditor 的 `IOptions`（[官方文件](https://github.com/Vanessa219/vditor#options)），另增 `className`, `style`，
+以及本套件的 `htmlAsText`（詳見「[預設值與原生 vditor 的差異](#預設值與原生-vditor-的差異)」）；
 其中 `theme` 為本套件定義的 `"light" | "dark" | "auto"`，詳見「[主題](#主題)」。
 callback 沿用 vditor 原生名稱，例如 `input`, `after`, `focus`, `blur`。
 
@@ -164,13 +165,13 @@ useEffect(() => {
 
 ### `<VditorPreview>`
 
-props 沿用 `Vditor.preview` 的 `IPreviewOptions`，另增 `value`（要渲染的 Markdown）、`className`, `style`。
+props 沿用 `Vditor.preview` 的 `IPreviewOptions`，另增 `value`（要渲染的 Markdown）、`className`, `style` 與 `htmlAsText`。
 `theme` 與 `<Vditor>` 相同，詳見「[主題](#主題)」；`mode` 僅供 GFM 以外的渲染器使用，因此不提供。
 
 ### `md2html(markdown, options?)`
 
 將 Markdown 轉換為 HTML，回傳 `Promise<string>`。GFM 以外的區塊與網址不合法的連結，處理方式與預覽相同
-（vditor 原生的 `md2html` 不套用 `transform`，因此由本函式處理）。
+（vditor 原生的 `md2html` 不套用 `transform`，因此由本函式處理）。`options` 同 `<VditorPreview>` 的 props，可設定 `htmlAsText`。
 
 ### `gfmTransform`, `linkTransform`, `previewTransform`
 
@@ -346,6 +347,7 @@ const editorRef = useRef(null);
 | `preview.transform` | GFM 以外的區塊轉為一般程式碼區塊；網址不合法的連結轉為純文字 | 網址規則同 DOMPurify 的 `IS_ALLOWED_URI`：允許 `http(s)`、`mailto`、`tel` 等協定與相對路徑。使用端傳入的 `transform` 會於其後執行 |
 | `preview.theme.current` | `""`（固定） | 內容主題改由 `theme` 決定，不使用 vditor 整頁共用的 `<link>` |
 | `preview.markdown.inlineMath` | `false` | 行內數學式 `$…$` 視為一般文字；GFM 不包含數學式 |
+| `htmlAsText` | `true` | 本套件新增的選項（`<Vditor>`、`<VditorPreview>`、`md2html()` 皆有）：br 以外的 HTML 標籤在 `<VditorPreview>`、`md2html()` 與編輯器預覽區原樣顯示為文字；存檔內容不變。不帶屬性的 `<br>`、`<br/>`、`<br />`、`</br>` 維持 vditor 原本的行為（帶屬性的 br 視為文字）；行內程式碼與程式碼區塊不處理。預覽以 `renderers` 的 `renderInlineHTML`、`renderHTMLBlock` 實作，使用端傳入同名函式可覆蓋 |
 
 ## XSS 防護
 

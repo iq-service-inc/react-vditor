@@ -16,11 +16,12 @@ export const Editor = () => <Vditor
     after={() => ref.current?.setValue("x")}
     preview={{transform: (html) => html}}
     upload={{imageOnly: false, accept: "image/*,.pdf", handler: () => null}}
+    htmlAsText={false}
     className="editor"
     style={{height: 300}}
 />;
 
-export const Preview = () => <VditorPreview value="# hi" theme="auto" className="preview"/>;
+export const Preview = () => <VditorPreview value="# hi" theme="auto" className="preview" htmlAsText={false}/>;
 
 export const Page = () => <VditorThemeProvider theme="dark">
     <Editor/>
@@ -29,6 +30,8 @@ export const Page = () => <VditorThemeProvider theme="dark">
 
 /** @type {Promise<string>} */
 export const html = md2html("# hi");
+/** @type {Promise<string>} */
+export const rawHtml = md2html("a<br>b", {htmlAsText: false});
 /** @type {string} */
 export const transformed = gfmTransform("<p>x</p>");
 /** @type {string} */
@@ -38,6 +41,9 @@ export const previewed = previewTransform("<p>x</p>");
 
 // @ts-expect-error imageOnly 是布林值
 export const WrongImageOnly = () => <Vditor upload={{imageOnly: "yes"}}/>;
+
+// @ts-expect-error htmlAsText 是布林值
+export const WrongHtmlAsText = () => <Vditor htmlAsText="yes"/>;
 
 // @ts-expect-error mode 只能是 wysiwyg / sv
 export const WrongMode = () => <Vditor mode="ir"/>;

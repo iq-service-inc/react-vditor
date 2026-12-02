@@ -1,5 +1,6 @@
 // 套件的預設選項：預設值合併 gfm.js 的 GFM 限定設定，再疊上使用端的選項
 import {addModeButton, resolveMode} from "../editMode.js";
+import {htmlAsTextRenderers} from "../htmlAsText.js";
 import {TOOLBAR, expandToolbar} from "../toolbar/index.js";
 import {previewTransform} from "../transforms/index.js";
 import {uploadableOnly} from "../upload.js";
@@ -54,12 +55,14 @@ export const editorOptions = (options) => {
     return merged;
 };
 
-/** Vditor.preview 的選項 */
-export const previewOptions = (options) => {
+/** Vditor.preview 的選項；htmlAsText 是本套件的選項，不交給 vditor */
+export const previewOptions = ({htmlAsText = true, ...options}) => {
     const defaults = merge({
         cdn: defaultCdn(),
         lang: "zh_TW",
         mode: "light",
+        // HTML 標籤顯示成文字；使用端的 renderers 逐一覆蓋
+        ...(htmlAsText && {renderers: htmlAsTextRenderers()}),
     }, gfmPreviewOptions());
     const merged = merge(defaults, options);
     merged.transform = withPreviewTransform(options.transform);

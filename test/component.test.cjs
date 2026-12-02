@@ -97,7 +97,8 @@ describe("React 16.9", () => {
         const html = await result.page.evaluate((m) => window.harness.md2html(m), md);
         expect(await hrefsOf(result.page, html)).toEqual(["./a.md", "/a", "#x", "https://e.com", "mailto:a@b.c", "http://www.example.com"]);
         expect(html).toContain("<p>js 實體編碼 data vbscript <strong>粗體</strong></p>");
-        expect(html).toContain("<p>html</p>");
+        // Markdown 裡的 HTML 標籤原樣顯示成文字
+        expect(html).toContain("<p>&lt;a href=\"data:text/html,x\"&gt;html&lt;/a&gt;</p>");
         expectClean(result);
         await result.page.close();
     });
