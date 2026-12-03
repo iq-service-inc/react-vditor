@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/iq-service-inc/react-vditor/releases/tag/v1.2.0) (2026-12-03)
+
+### ⚠ BREAKING CHANGES
+
+* `<VditorPreview>`、`md2html()` 與編輯器預覽區預設不再渲染 `br` 以外的 HTML 標籤，改為顯示成文字；需維持原行為請將 `htmlAsText` 設為 `false` ([6054d63](https://github.com/iq-service-inc/react-vditor/commit/6054d63))
+
+### feat
+
+* 新增 `htmlAsText` 選項（預設 `true`），`<Vditor>`、`<VditorPreview>`、`md2html()` 皆可設定；`getValue()` 與 `input` 回傳的 Markdown 不變 ([6054d63](https://github.com/iq-service-inc/react-vditor/commit/6054d63))
+* wysiwyg 編輯區中 `br` 以外的 HTML 標籤（含 HTML 區塊）於載入、貼上、輸入時顯示成文字，不再渲染 ([d06bba9](https://github.com/iq-service-inc/react-vditor/commit/d06bba9))
+* 不帶屬性的 `<br>`、`<br/>`、`<br />`、`</br>` 維持 vditor 原本的行為 ([6054d63](https://github.com/iq-service-inc/react-vditor/commit/6054d63))
+
 ## [1.1.1](https://github.com/iq-service-inc/react-vditor/releases/tag/v1.1.1) (2026-10-29)
 
 ### feat
