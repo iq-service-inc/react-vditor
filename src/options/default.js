@@ -32,6 +32,7 @@ export const editorOptions = (options) => {
         cache: {enable: false},
         toolbar: TOOLBAR,
         preview: {actions: []},
+        counter: {enable: true},
         // 本套件的選項：upload 按鈕、拖曳、貼上預設只收圖片
         upload: {imageOnly: true},
     }, gfmEditorOptions());

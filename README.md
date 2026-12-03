@@ -340,6 +340,7 @@ const editorRef = useRef(null);
 | `theme` | `light` | 僅支援 `light` / `dark` / `auto`，詳見「[主題](#主題)」 |
 | `toolbar` | 詳見「[預設工具列](#預設工具列)」 | |
 | `cache` | `{enable: false}` | vditor 啟用快取時必須提供 `cache.id` |
+| `counter.enable` | `true` | 顯示字數統計；vditor 原生為 `false` |
 | `upload.imageOnly` | `true` | 本套件新增的選項：僅接受圖片，詳見「[上傳](#上傳)」 |
 | `preview.markdown.footnotes` | `false` | GFM 不包含註腳 |
 | `preview.markdown.codeBlockPreview`, `mathBlockPreview` | `false` | ir / wysiwyg 模式不顯示程式碼區塊的預覽面板，避免渲染 mermaid 等區塊 |

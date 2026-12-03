@@ -256,6 +256,21 @@ describe("React 16.9", () => {
         await result.page.close();
     });
 
+    it("預設顯示字數統計，counter.enable 為 false 時不顯示", async () => {
+        const visible = async (props) => {
+            const result = await mountEditor(props);
+            const shown = await result.page.evaluate(() => {
+                const counter = document.querySelector("#root .vditor-counter");
+                return !!counter && getComputedStyle(counter).display !== "none";
+            });
+            expectClean(result);
+            await result.page.close();
+            return shown;
+        };
+        expect(await visible({value: "abc"})).toBe(true);
+        expect(await visible({value: "abc", counter: {enable: false}})).toBe(false);
+    });
+
     it("ref 的方法名稱與原生相同", async () => {
         const result = await mountEditor({value: "x"});
         const types = await result.page.evaluate((names) => names.map((name) => typeof window.harness.ref()[name]), METHODS);
