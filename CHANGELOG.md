@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.1](https://github.com/iq-service-inc/react-vditor/releases/tag/v1.2.1) (2026-12-03)
+
+### feat
+
+* 預設開啟字數統計（`counter.enable: true`），需關閉請傳入 `counter={{enable: false}}` ([69ae2e8](https://github.com/iq-service-inc/react-vditor/commit/69ae2e8))
+
 ## [1.2.0](https://github.com/iq-service-inc/react-vditor/releases/tag/v1.2.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES
