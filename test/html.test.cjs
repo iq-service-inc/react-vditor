@@ -1,4 +1,4 @@
-// br 以外的 HTML 標籤在預覽顯示成文字；br 維持 vditor 原本的行為
+// br 以外的 HTML 標籤在編輯區與預覽顯示成文字，值不變；br 維持 vditor 原本的行為
 const {setup, waitReady} = require("./util.cjs");
 
 describe("HTML 標籤當成文字（br 除外）", () => {
@@ -24,6 +24,89 @@ describe("HTML 標籤當成文字（br 除外）", () => {
         await waitReady(result.page);
         return result;
     };
+
+    const EDITOR = "#root .vditor-wysiwyg .vditor-reset";
+
+    /** 編輯區裡 vditor 的 inline HTML 標記（去掉零寬空白） */
+    const htmlInlines = (page) => page.$$eval(`${EDITOR} [data-type=html-inline]`,
+        (nodes) => nodes.map((node) => node.textContent.replace(/​/g, "")));
+
+    const getValue = (page) => page.evaluate(() => window.harness.ref().getValue());
+
+    /** 掛上編輯器，回傳編輯區 DOM 與 getValue() */
+    const loaded = async (value, htmlAsText) => {
+        const result = await mountEditor({value, htmlAsText});
+        const info = await result.page.evaluate((selector) => ({
+            dom: document.querySelector(selector).innerHTML,
+            value: window.harness.ref().getValue(),
+        }), EDITOR);
+        expectClean(result);
+        await result.page.close();
+        return info;
+    };
+
+    it("wysiwyg 載入：HTML 標籤與 HTML 區塊顯示成文字，值跟 htmlAsText 為 false 時相同", async () => {
+        const markdown = "a<u>u</u> <kbd>K</kbd>\n\n<div><b>block</b></div>\n\n<img alt=\"pic\">\n\n| a |\n| - |\n| 1<i>2</i> |\n";
+        const result = await mountEditor({value: markdown});
+        const {page} = result;
+        expect(await htmlInlines(page)).toEqual([]);
+        expect(await page.$$eval(`${EDITOR} :is(u, kbd, b, i, img, [data-type=html-block])`, (nodes) => nodes.length)).toBe(0);
+        expect(await page.$eval(EDITOR, (node) => node.textContent)).toContain("<div><b>block</b></div>");
+        const value = await getValue(page);
+        expectClean(result);
+        await page.close();
+        expect(value).toBe((await loaded(markdown, false)).value);
+    });
+
+    it("wysiwyg 載入只含 br 的內容：編輯區與值都跟 htmlAsText 為 false 時相同", async () => {
+        const markdown = "a<br/>b</br>c<BR>d\n\n<br>\n\n| a |\n| - |\n| 1<br>2 |\n";
+        expect(await loaded(markdown, true)).toEqual(await loaded(markdown, false));
+    });
+
+    it("wysiwyg 打字：標籤立即顯示成文字，游標位置不變，值不跳脫", async () => {
+        const result = await mountEditor({value: "ab"});
+        const {page} = result;
+        // 游標放在 a 與 b 之間
+        await page.evaluate((selector) => {
+            const editor = document.querySelector(selector);
+            editor.focus();
+            const range = document.createRange();
+            range.setStart(editor.querySelector("p").firstChild, 1);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+        }, EDITOR);
+        await page.keyboard.type("<u>x</u><br>");
+        await page.waitForFunction(() => window.harness.events.some((e) => e[0] === "input" && e[1].includes("<br>")));
+
+        expect(await htmlInlines(page)).toEqual(["<br>"]);
+        const value = await getValue(page);
+        expect(value).toBe("a<u>x</u><br>b\n");
+        expect(await page.evaluate(() => window.harness.events.filter((e) => e[0] === "input").pop()[1])).toBe(value);
+        expectClean(result);
+        await page.close();
+    });
+
+    it("wysiwyg 貼上含 HTML 的內容：顯示成文字，值不跳脫", async () => {
+        const result = await mountEditor({value: "start"});
+        const {page} = result;
+        await page.evaluate(() => window.harness.ref().focus());
+        await page.keyboard.press("End");
+        await page.evaluate(() => {
+            const data = new DataTransfer();
+            data.setData("text/plain", "x y");
+            data.setData("text/html", "<span>x</span> <u>y</u>");
+            const target = getSelection().getRangeAt(0).startContainer;
+            (target.nodeType === 1 ? target : target.parentElement).dispatchEvent(
+                new ClipboardEvent("paste", {clipboardData: data, bubbles: true, cancelable: true}));
+        });
+        await page.waitForFunction(() => window.harness.events.some((e) => e[0] === "input"));
+
+        expect(await htmlInlines(page)).toEqual([]);
+        expect(await page.$eval(EDITOR, (node) => node.textContent)).toContain("<u>y</u>");
+        expect(await getValue(page)).toBe("startx <u>y</u>\n");
+        expectClean(result);
+        await page.close();
+    });
 
     it("sv 分割預覽：HTML 標籤顯示成文字，br 照常換行；htmlAsText 為 false 時照常渲染", async () => {
         const preview = async (htmlAsText) => {

@@ -347,7 +347,7 @@ const editorRef = useRef(null);
 | `preview.transform` | GFM 以外的區塊轉為一般程式碼區塊；網址不合法的連結轉為純文字 | 網址規則同 DOMPurify 的 `IS_ALLOWED_URI`：允許 `http(s)`、`mailto`、`tel` 等協定與相對路徑。使用端傳入的 `transform` 會於其後執行 |
 | `preview.theme.current` | `""`（固定） | 內容主題改由 `theme` 決定，不使用 vditor 整頁共用的 `<link>` |
 | `preview.markdown.inlineMath` | `false` | 行內數學式 `$…$` 視為一般文字；GFM 不包含數學式 |
-| `htmlAsText` | `true` | 本套件新增的選項（`<Vditor>`、`<VditorPreview>`、`md2html()` 皆有）：br 以外的 HTML 標籤在 `<VditorPreview>`、`md2html()` 與編輯器預覽區原樣顯示為文字；存檔內容不變。不帶屬性的 `<br>`、`<br/>`、`<br />`、`</br>` 維持 vditor 原本的行為（帶屬性的 br 視為文字）；行內程式碼與程式碼區塊不處理。預覽以 `renderers` 的 `renderInlineHTML`、`renderHTMLBlock` 實作，使用端傳入同名函式可覆蓋 |
+| `htmlAsText` | `true` | 本套件新增的選項（`<Vditor>`、`<VditorPreview>`、`md2html()` 皆有）：br 以外的 HTML 標籤在 wysiwyg 編輯區、`<VditorPreview>`、`md2html()` 與編輯器預覽區顯示為文字（排版不保證與原始碼相同），`getValue()` 與 `input` 回傳的值不變。不帶屬性的 `<br>`、`<br/>`、`<br />`、`</br>` 維持 vditor 原本的行為（帶屬性的 br 視為文字）；行內程式碼與程式碼區塊不處理。預覽以 `renderers` 的 `renderInlineHTML`、`renderHTMLBlock` 實作，使用端傳入同名函式可覆蓋 |
 
 ## XSS 防護
 

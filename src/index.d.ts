@@ -30,7 +30,7 @@ export type VditorProps = Omit<IOptions, "theme" | "mode" | "upload"> & {
          */
         imageOnly?: boolean;
     };
-    /** 預設 true：br 以外的 HTML 標籤在預覽區顯示成文字。只在建立時讀取 */
+    /** 預設 true：br 以外的 HTML 標籤在編輯區與預覽區顯示成文字，值不變。只在建立時讀取 */
     htmlAsText?: boolean;
     className?: string;
     style?: React.CSSProperties;

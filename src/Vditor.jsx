@@ -1,7 +1,7 @@
 import * as React from "react";
 import VditorCore from "vditor";
 import {bindModeHotkeys, initModeButton, resolveMode} from "./editMode.js";
-import {htmlAsTextRenderers} from "./htmlAsText.js";
+import {applyHtmlAsText} from "./htmlAsText.js";
 import {editorOptions} from "./options/default.js";
 import {disableToolbarWithEditor} from "./toolbar/index.js";
 import {themeClassName, useResolvedTheme} from "./theme.js";
@@ -92,8 +92,8 @@ export const Vditor = React.forwardRef(function Vditor(props, ref) {
             // ready 前主題若變過（例如 auto 跟著系統切換），這裡補上
             instance.setTheme(editorTheme(themeRef.current));
             if (htmlAsText) {
-                // 預覽區（sv 分割預覽、預覽模式）的 HTML 標籤顯示成文字
-                instance.vditor.lute.SetJSRenderers({renderers: {Md2HTML: htmlAsTextRenderers()}});
+                // 在 setValue 之前，載入的內容才會顯示成文字
+                applyHtmlAsText(instance.vditor.lute);
             }
             // 用 contentRef：ready 前使用端若改過 value，這裡一併套用
             instance.setValue(contentRef.current ?? instance.getValue(), true);
