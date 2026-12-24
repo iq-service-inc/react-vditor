@@ -16,6 +16,8 @@ export const VditorPreview = (props) => {
     const elementRef = React.useRef(null);
     const optionsRef = React.useRef(options);
     optionsRef.current = options;
+    const loadingRef = React.useRef(loading);
+    loadingRef.current = loading;
     // 選項常常是每次 render 都新建的物件；用內容比較，避免每次 render 都重新渲染
     const optionsKey = JSON.stringify(options);
 
@@ -45,7 +47,7 @@ export const VditorPreview = (props) => {
             const target = document.createElement("div");
             container.replaceChildren(target);
             const {after} = merged;
-            VditorCore.preview(target, value, {
+            return Promise.resolve(VditorCore.preview(target, value, {
                 ...merged,
                 after: () => {
                     if (cancelled) {
@@ -54,6 +56,11 @@ export const VditorPreview = (props) => {
                     setRendering(false);
                     after?.();
                 },
+            })).catch((error) => {
+                if (!cancelled) {
+                    setRendering(false);
+                }
+                throw error;
             });
         };
 
@@ -67,8 +74,10 @@ export const VditorPreview = (props) => {
         const luteOptions = buildLuteOptions(currentOptions, merged);
         const cached = getCachedHtml(value, merged.cdn, luteOptions);
         if (cached === undefined) {
-            // 非快取命中時清掉舊內容並顯示載入狀態，待背景轉換完成後再一次寫入 DOM
-            container.replaceChildren();
+            // 有傳 loading 時才清掉舊內容並顯示載入狀態；未傳 loading 則保留舊畫面直到新結果就緒，避免閃白與捲動位置歸零
+            if (loadingRef.current) {
+                container.replaceChildren();
+            }
             setRendering(true);
         }
 
@@ -92,8 +101,7 @@ export const VditorPreview = (props) => {
                 return;
             }
             if (isWorkerFallbackError(error)) {
-                runFallback();
-                return;
+                return runFallback();
             }
             setRendering(false);
             throw error;

@@ -145,6 +145,10 @@ export const applyPreviewDOM = (previewElement, html, merged) => {
     }
     VditorCore.codeRender(previewElement, merged.hljs);
     VditorCore.highlightRender(merged.hljs, previewElement, merged.cdn);
+    VditorCore.mathRender(previewElement, {
+        cdn: merged.cdn,
+        math: merged.math,
+    });
     if (merged.render.media.enable) {
         VditorCore.mediaRender(previewElement);
     }
