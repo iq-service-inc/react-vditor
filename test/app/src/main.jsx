@@ -1,7 +1,9 @@
 // 測試用的頁面：把掛載、更新 props、卸載等操作掛在 window.harness，由 puppeteer 呼叫
 import * as React from "react";
 import * as ReactDOM from "react-dom";
+import VditorCore from "vditor";
 import {md2html, Vditor, VditorPreview, VditorThemeProvider} from "../../../src/index.js";
+import {previewOptions} from "../../../src/options/default.js";
 
 const container = document.getElementById("root");
 
@@ -34,6 +36,10 @@ const draw = () => {
     let element;
     if (kind === "preview") {
         element = <VditorPreview value="" {...props}/>;
+    } else if (kind === "multi-preview") {
+        // 同一頁多個預覽（模擬清單展開）：props.items 為 Markdown 陣列
+        const {items, ...rest} = props;
+        element = <>{items.map((item, index) => <VditorPreview key={index} value={item} {...rest}/>)}</>;
     } else if (kind === "pair") {
         // 同一頁一個編輯器、一個預覽：props 是 {editor, preview}
         element = <>{editor(props.editor)}<VditorPreview value="" {...props.preview}/></>;
@@ -57,6 +63,17 @@ window.harness = {
                 return typeof options.recordUpload === "string" ? options.recordUpload : null;
             }}};
         }
+        if (options.loadingText) {
+            props = {...props, loading: <div className="test-loading">{options.loadingText}</div>};
+        }
+        if (options.recordAfter) {
+            props = {...props, after: () => events.push(["preview-after"])};
+        }
+        if (options.customRenderers) {
+            props = {...props, renderers: {
+                renderParagraph: (node, entering) => [entering ? '<p data-custom="1">' : "</p>\n", window.Lute.WalkContinue],
+            }};
+        }
         mounted = {kind, props, strict: !!options.strict, controlled: !!options.controlled,
             echoDelay: options.echoDelay, provider: options.provider};
         draw();
@@ -72,4 +89,15 @@ window.harness = {
     unmount: () => ReactDOM.unmountComponentAtNode(container),
     ref: () => ref.current,
     md2html,
+    /** 與 1.2.1 相同的主執行緒同步轉換，供測試與 Web Worker 輸出逐字元比對 */
+    syncMd2html: async (markdown, options = {}) => {
+        const merged = previewOptions(options);
+        return merged.transform(await VditorCore.md2html(markdown, merged));
+    },
+    /** 測試自訂 renderers 退回主執行緒 */
+    md2htmlWithCustomRenderer: (markdown) => md2html(markdown, {
+        renderers: {
+            renderParagraph: (node, entering) => [entering ? '<p data-custom="1">' : "</p>\n", window.Lute.WalkContinue],
+        },
+    }),
 };

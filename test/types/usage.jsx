@@ -21,7 +21,7 @@ export const Editor = () => <Vditor
     style={{height: 300}}
 />;
 
-export const Preview = () => <VditorPreview value="# hi" theme="auto" className="preview" htmlAsText={false}/>;
+export const Preview = () => <VditorPreview value="# hi" theme="auto" className="preview" htmlAsText={false} loading={<span>載入中</span>}/>;
 
 export const Page = () => <VditorThemeProvider theme="dark">
     <Editor/>

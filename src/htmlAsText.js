@@ -7,7 +7,7 @@
 // ── 判斷 br ──
 
 /** 不帶屬性的 br（<br>、<br/>、<br />、</br>）；帶屬性的仍當成文字，以免 onclick 等屬性被渲染 */
-const BR_TAG = String.raw`<\/?br\s*\/?>`;
+export const BR_TAG = String.raw`<\/?br\s*\/?>`;
 const BR_PATTERN = new RegExp(String.raw`^${BR_TAG}$`, "i");
 const BR_BLOCK_PATTERN = new RegExp(String.raw`^(?:${BR_TAG}\s*)+$`, "i");
 
