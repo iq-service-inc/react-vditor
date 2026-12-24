@@ -12,6 +12,7 @@
 
 - mermaid、數學式、echarts 等 GFM 以外的附加渲染一律停用，相關區塊以一般程式碼區塊呈現
 - 執行期僅載入同源資源，不連線至任何 CDN
+- `<VditorPreview>` 與 `md2html()` 於 Web Worker 中將 Markdown 轉換為 HTML，轉換超長內容時不會凍結畫面（無法使用 Web Worker 時退回主執行緒）
 
 **Online Demo**：[iq-service-inc.github.io/react-vditor](https://iq-service-inc.github.io/react-vditor/)
 
@@ -170,7 +171,7 @@ useEffect(() => {
 props 沿用 `Vditor.preview` 的 `IPreviewOptions`，另增 `value`（要渲染的 Markdown）、`loading`（背景轉換期間顯示的載入狀態；未傳入時會保留原內容直到新結果就緒再替換，不閃白）、`className`, `style` 與 `htmlAsText`。
 `theme` 與 `<Vditor>` 相同，詳見「[主題](#主題)」；`mode` 僅供 GFM 以外的渲染器使用，因此不提供。
 
-Markdown 轉 HTML 優先於 Web Worker 執行，避免長段落阻塞主執行緒；環境不支援 Worker、Worker 載入失敗或使用端傳入自訂 `renderers` 時，會自動退回主執行緒同步轉換。
+Markdown 轉 HTML 優先於 Web Worker 執行，避免長段落阻塞主執行緒；環境不支援 Worker、Worker 遭阻擋（例如 CSP）、載入失敗或使用端傳入自訂 `renderers` 時，會自動退回主執行緒同步轉換。
 
 ### `md2html(markdown, options?)`
 

@@ -10,7 +10,7 @@ const BADGES = [
     {href: "https://www.npmjs.com/package/@iqs/react-vditor", src: "https://img.shields.io/npm/v/@iqs/react-vditor", alt: "npm"},
     {href: "https://github.com/iq-service-inc/react-vditor/blob/main/LICENSE", src: "https://img.shields.io/npm/l/@iqs/react-vditor", alt: "license"},
     {href: "https://github.com/Vanessa219/vditor", src: "https://img.shields.io/npm/dependency-version/@iqs/react-vditor/vditor", alt: "vditor"},
-    {href: "https://github.com/iq-service-inc/react-vditor#相容性", src: "https://img.shields.io/npm/dependency-version/@iqs/react-vditor/peer/react", alt: "react"},
+    {href: "https://github.com/iq-service-inc/react-vditor#compatibility", src: "https://img.shields.io/npm/dependency-version/@iqs/react-vditor/peer/react", alt: "react"},
 ];
 
 const SAMPLE = [
