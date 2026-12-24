@@ -10,9 +10,9 @@
 
 A React wrapper around [vditor](https://github.com/Vanessa219/vditor) 4.0.1, **scoped strictly to GitHub Flavored Markdown (GFM) and designed to run completely offline**.
 
-- Non-GFM renderers (Mermaid, math expressions, ECharts, etc.) are disabled by default; those code blocks render as plain code blocks.
+- Non-GFM renderers (Mermaid, math expressions, ECharts, etc.) are always disabled; such blocks render as plain code blocks.
 - Runtime assets are loaded exclusively from same-origin paths — zero external CDN requests.
-- `<VditorPreview>` and `md2html()` offload Markdown-to-HTML conversion to a Web Worker so very long documents never freeze the main thread.
+- `<VditorPreview>` and `md2html()` run Markdown-to-HTML conversion in a Web Worker, so converting very long content does not freeze the page (falls back to the main thread when Web Workers are unavailable).
 
 **Online Demo**: [iq-service-inc.github.io/react-vditor](https://iq-service-inc.github.io/react-vditor/)
 
@@ -315,7 +315,7 @@ Inserting Markdown image or link syntax is handled inside `handler` (for example
 
 | Option | Description |
 |---|---|
-| `upload.imageOnly` | Added by this package (default `true`): accepts images only, with tooltip localized for `zh_TW`, `zh_CN`, and `en_US` (defaults to English for other locales). Set to `false` to filter solely by `upload.accept` and use vditor's default tooltip |
+| `upload.imageOnly` | Added by this package (default `true`): accepts images only, and the button tooltip reads "Upload image" (localized for `zh_TW`, `zh_CN`, and `en_US`; English for other locales). Set to `false` to filter solely by `upload.accept` and use vditor's default tooltip |
 | `upload.accept` | Same syntax as `<input accept>`, e.g. `image/png,.pdf`. When `imageOnly` is `true`, this narrows allowed image types further; when `false` and unset, all types are allowed |
 | `upload.handler` | Processes uploaded files. Filtering above applies only to `handler`; if using vditor's `upload.url`, vditor enforces `upload.accept` directly |
 | `upload.multiple` | When `true` (vditor default), multiple files can be selected at once; otherwise only a single file is allowed |
@@ -379,7 +379,7 @@ const html = await md2html(markdown, {transform: sanitize});
 ## Known Limitations
 
 - Code blocks inside `wysiwyg` / `ir` editing surfaces are not syntax-highlighted (due to disabling preview panels); `sv` preview panes and `<VditorPreview>` still highlight code blocks
-- Disallowed link URL stripping applies only to `<VditorPreview>`, `md2html()`, and editor preview panes; `wysiwyg` / `ir` editing surfaces do not apply `transform`
+- Disallowed link URL stripping applies only to `<VditorPreview>`, `md2html()`, and editor preview panes; `wysiwyg` / `ir` editing surfaces do not apply `transform`, so those links are still shown there
 - `$$ … $$` blocks render as plain code blocks (Lute does not provide an option to disable block math parsing)
 - Emoji shortcodes like `:smile:` convert to Unicode characters and YAML front matter renders as a code block; both are kept despite being outside strict GFM
 - The edit-mode toggle relies on vditor's internal mode-switching shortcut (vditor does not expose a public mode-switch API)
@@ -389,7 +389,7 @@ const html = await md2html(markdown, {transform: sanitize});
 
 ```sh
 npm install
-npm start            # Start dev playground at http://localhost:9000 (loads src/ directly with HMR)
+npm start            # Start dev playground at http://localhost:9000 (loads src/ directly and reloads automatically)
 npm run preview      # Run npm run build and serve dev playground in production mode (matches GitHub Pages)
 npm run build        # Compile src/ .js/.jsx to dist/ with Babel, plus index.d.ts and index.css (via scripts/css.cjs)
 npm run build:page   # Run npm run build and bundle dev/dist/ for GitHub Pages deployment
