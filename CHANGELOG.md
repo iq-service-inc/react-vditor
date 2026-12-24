@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.0](https://github.com/iq-service-inc/react-vditor/releases/tag/v1.3.0) (2026-12-24)
+
+### feat
+
+* `<VditorPreview>` 與 `md2html()` 的 Markdown 轉換改於 Web Worker 執行，超長內容（例如 2.5 萬字的單行文字）轉換時不再凍結畫面 ([e18ed9a](https://github.com/iq-service-inc/react-vditor/commit/e18ed9a), [c8ac5f6](https://github.com/iq-service-inc/react-vditor/commit/c8ac5f6))
+  * 同時轉換相同內容時只執行一次，並快取近期的轉換結果
+  * 環境不支援 Worker、Worker 遭 CSP 阻擋、`lute.min.js` 載入失敗或傳入自訂 `renderers` 時，自動退回主執行緒轉換
+* `<VditorPreview>` 新增選用的 `loading`，於轉換期間顯示載入狀態；未傳入時保留原內容，直到新結果就緒後才替換 ([e18ed9a](https://github.com/iq-service-inc/react-vditor/commit/e18ed9a), [c8ac5f6](https://github.com/iq-service-inc/react-vditor/commit/c8ac5f6))
+
 ## [1.2.1](https://github.com/iq-service-inc/react-vditor/releases/tag/v1.2.1) (2026-12-03)
 
 ### feat
