@@ -165,13 +165,16 @@ useEffect(() => {
 
 ### `<VditorPreview>`
 
-props 沿用 `Vditor.preview` 的 `IPreviewOptions`，另增 `value`（要渲染的 Markdown）、`className`, `style` 與 `htmlAsText`。
+props 沿用 `Vditor.preview` 的 `IPreviewOptions`，另增 `value`（要渲染的 Markdown）、`loading`（背景轉換期間顯示的載入狀態）、`className`, `style` 與 `htmlAsText`。
 `theme` 與 `<Vditor>` 相同，詳見「[主題](#主題)」；`mode` 僅供 GFM 以外的渲染器使用，因此不提供。
+
+Markdown 轉 HTML 優先於 Web Worker 執行，避免長段落阻塞主執行緒；環境不支援 Worker、Worker 載入失敗或使用端傳入自訂 `renderers` 時，會自動退回主執行緒同步轉換。
 
 ### `md2html(markdown, options?)`
 
 將 Markdown 轉換為 HTML，回傳 `Promise<string>`。GFM 以外的區塊與網址不合法的連結，處理方式與預覽相同
 （vditor 原生的 `md2html` 不套用 `transform`，因此由本函式處理）。`options` 同 `<VditorPreview>` 的 props，可設定 `htmlAsText`。
+同 `<VditorPreview>`，轉換優先於 Web Worker 執行，不支援或傳入自訂 `renderers` 時自動退回主執行緒，並與 `<VditorPreview>` 共用進行中轉換與近期快取，避免重複轉換相同內容。
 
 ### `gfmTransform`, `linkTransform`, `previewTransform`
 

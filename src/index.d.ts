@@ -45,12 +45,14 @@ export type PreviewOptions = Partial<IPreviewOptions> & {
     htmlAsText?: boolean;
 };
 
-/** props 是 PreviewOptions（theme 換成 VditorTheme；mode 只給 GFM 以外的渲染器用，拿掉），加上 value、className、style */
+/** props 是 PreviewOptions（theme 換成 VditorTheme；mode 只給 GFM 以外的渲染器用，拿掉），加上 value、loading、className、style */
 export type VditorPreviewProps = Omit<PreviewOptions, "theme" | "mode"> & {
     /** 要渲染的 Markdown */
     value: string;
     /** 預設取最近的 VditorThemeProvider，沒有就是 light */
     theme?: VditorTheme;
+    /** 背景轉換期間顯示的載入狀態 */
+    loading?: React.ReactNode;
     className?: string;
     style?: React.CSSProperties;
 };
