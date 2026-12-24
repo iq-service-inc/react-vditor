@@ -297,4 +297,243 @@ describe("Web Worker 轉換", () => {
         expectClean(result);
         await page.close();
     });
+
+    it("未傳 loading 時更新 value：逐幀確認預覽不閃白且頁面捲動位置不歸零", async () => {
+        const result = await env.openPage();
+        const {page} = result;
+        const makeLongDoc = (version) => Array.from(
+            {length: 140},
+            (_, i) => `## 版本 ${version} 第 ${i + 1} 段\n\n這是用來撐開頁面高度的段落文字，包含連結 https://example.com/${version}/${i + 1} 與 **粗體** 內容。`,
+        ).join("\n\n");
+
+        const info = await page.evaluate(async (docs) => {
+            window.harness.mount("preview", {value: docs[0]});
+            await new Promise((resolve) => {
+                const poll = () => (document.querySelectorAll("#root .vditor-reset h2").length === 140 ? resolve() : setTimeout(poll, 20));
+                poll();
+            });
+            window.scrollTo(0, 900);
+            const initialScrollY = window.scrollY;
+
+            let emptyFrames = 0;
+            let minScrollY = window.scrollY;
+            let observing = true;
+            const watch = () => {
+                if (!observing) {
+                    return;
+                }
+                const el = document.querySelector("#root .vditor-reset");
+                if (!el || el.textContent.trim() === "") {
+                    emptyFrames += 1;
+                }
+                if (window.scrollY < minScrollY) {
+                    minScrollY = window.scrollY;
+                }
+                requestAnimationFrame(watch);
+            };
+            requestAnimationFrame(watch);
+
+            // 連續更新（含高頻 40 ms 間隔），確認既不閃白也不會因反覆重建 Worker 而餓死
+            for (let i = 1; i < docs.length; i += 1) {
+                window.harness.update({value: docs[i]});
+                await new Promise((r) => setTimeout(r, i <= 5 ? 40 : 120));
+            }
+            const lastTag = `版本 ${docs.length - 1} 第 1 段`;
+            await new Promise((resolve, reject) => {
+                const deadline = Date.now() + 10000;
+                const poll = () => {
+                    const heading = document.querySelector("#root .vditor-reset h2")?.textContent;
+                    if (heading === lastTag) {
+                        resolve();
+                    } else if (Date.now() > deadline) {
+                        reject(new Error(`timeout, heading=${heading}`));
+                    } else {
+                        setTimeout(poll, 20);
+                    }
+                };
+                poll();
+            });
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            observing = false;
+            return {
+                initialScrollY,
+                minScrollY,
+                finalScrollY: window.scrollY,
+                emptyFrames,
+                finalHeading: document.querySelector("#root .vditor-reset h2")?.textContent,
+            };
+        }, Array.from({length: 10}, (_, v) => makeLongDoc(v)));
+
+        expect(info.initialScrollY).toBeGreaterThanOrEqual(800);
+        expect(info.emptyFrames).toBe(0);
+        expect(info.minScrollY).toBe(info.initialScrollY);
+        expect(info.finalScrollY).toBe(info.initialScrollY);
+        expect(info.finalHeading).toBe("版本 9 第 1 段");
+        expectClean(result);
+        await page.close();
+    });
+
+    it("暫時載入失敗可恢復：第一次 fetch lute.min.js 失敗後，後續轉換仍會回到 Worker 執行", async () => {
+        const result = await env.openPage();
+        const {page} = result;
+        const info = await page.evaluate(async (bigMd) => {
+            let fetchCount = 0;
+            const origFetch = window.fetch.bind(window);
+            window.fetch = (input, init) => {
+                const url = typeof input === "string" ? input : input.url;
+                if (url.includes("lute.min.js")) {
+                    fetchCount += 1;
+                    if (fetchCount === 1) {
+                        return Promise.resolve(new Response("Service Unavailable", {status: 503}));
+                    }
+                }
+                return origFetch(input, init);
+            };
+            let workerCreated = 0;
+            const OrigWorker = window.Worker;
+            window.Worker = function CountingWorker(...args) {
+                workerCreated += 1;
+                return new OrigWorker(...args);
+            };
+
+            // 第一次：fetch 503 → 退回主執行緒同步成功，不建立 Worker
+            const firstHtml = await window.harness.md2html("第一次 **粗體**");
+            const workerAfterFirst = workerCreated;
+
+            // 第二次：fetch 已恢復 200 → 應回到 Worker 轉換 2.5 萬字，主執行緒無長任務
+            const longTasks = [];
+            const po = new PerformanceObserver((list) => {
+                for (const entry of list.getEntries()) {
+                    longTasks.push(Math.round(entry.duration));
+                }
+            });
+            po.observe({type: "longtask", buffered: true});
+            await new Promise((r) => setTimeout(r, 100));
+            longTasks.length = 0;
+
+            const secondHtml = await window.harness.md2html(bigMd);
+            await new Promise((r) => setTimeout(r, 100));
+
+            return {
+                fetchCount,
+                workerAfterFirst,
+                workerAfterSecond: workerCreated,
+                firstHtml,
+                secondLen: secondHtml.length,
+                longTasks,
+            };
+        }, FAQ_25K);
+
+        expect(info.fetchCount).toBe(2);
+        expect(info.workerAfterFirst).toBe(0);
+        expect(info.workerAfterSecond).toBe(1);
+        expect(info.firstHtml).toBe("<p>第一次 <strong>粗體</strong></p>\n");
+        expect(info.secondLen).toBeGreaterThan(25028);
+        expect(info.longTasks).toEqual([]);
+        expectClean(result);
+        await page.close();
+    });
+
+    it("單筆轉換出錯不影響整頁：該筆退回同步，原本的 Worker 與後續任務繼續執行", async () => {
+        const result = await env.openPage();
+        const {page} = result;
+        const info = await page.evaluate(async () => {
+            let workerCreated = 0;
+            let workerHandled = 0;
+            let interceptedFirst = false;
+            const OrigWorker = window.Worker;
+            window.Worker = function SpyWorker(...args) {
+                workerCreated += 1;
+                const real = new OrigWorker(...args);
+                const origPost = real.postMessage.bind(real);
+                real.postMessage = (msg) => {
+                    if (!interceptedFirst) {
+                        interceptedFirst = true;
+                        // 模擬 Worker 內部單筆轉換失敗（fatal: false），不送給真實 Worker
+                        setTimeout(() => real.onmessage?.({
+                            data: {id: msg.id, ok: false, fatal: false, error: "simulated single error"},
+                        }), 10);
+                        return;
+                    }
+                    workerHandled += 1;
+                    origPost(msg);
+                };
+                return real;
+            };
+
+            // 同時排進兩筆：第一筆模擬轉換出錯退回主執行緒，第二筆應繼續由同一個 Worker 完成
+            const [firstHtml, secondHtml] = await Promise.all([
+                window.harness.md2html("第一筆單錯"),
+                window.harness.md2html("第二筆正常"),
+            ]);
+            return {workerCreated, workerHandled, firstHtml, secondHtml};
+        });
+
+        expect(info.workerCreated).toBe(1);
+        expect(info.workerHandled).toBe(1);
+        expect(info.firstHtml).toBe("<p>第一筆單錯</p>\n");
+        expect(info.secondHtml).toBe("<p>第二筆正常</p>\n");
+        expectClean(result);
+        await page.close();
+    });
+
+    it("退路也失敗時：lute.min.js 持續載入失敗，loading 會正確消失", async () => {
+        const result = await env.openPage();
+        const {page} = result;
+        const info = await page.evaluate(async () => {
+            let unhandledCount = 0;
+            window.addEventListener("unhandledrejection", () => {
+                unhandledCount += 1;
+            });
+            // 使用不存在的 cdn，讓 Worker 的 fetch 與退路 VditorCore.preview 的 <script> 都載入 lute.min.js 失敗
+            // 指定 i18n 與空 icon，確保僅觸發 lute.min.js 請求
+            window.harness.mount("preview", {
+                value: "# 載入失敗測試",
+                cdn: "/missing-vditor",
+                i18n: {},
+                icon: "",
+            }, {loadingText: "載入中..."});
+            const loadingInitially = Boolean(document.querySelector(".test-loading"));
+            await new Promise((resolve, reject) => {
+                const deadline = Date.now() + 5000;
+                const poll = () => {
+                    if (!document.querySelector(".test-loading")) {
+                        resolve();
+                    } else if (Date.now() > deadline) {
+                        reject(new Error("loading did not disappear"));
+                    } else {
+                        setTimeout(poll, 20);
+                    }
+                };
+                poll();
+            });
+            await new Promise((r) => setTimeout(r, 100));
+            return {
+                loadingInitially,
+                loadingAfterFail: Boolean(document.querySelector(".test-loading")),
+                unhandledCount,
+            };
+        });
+
+        expect(info.loadingInitially).toBe(true);
+        expect(info.loadingAfterFail).toBe(false);
+        expect(info.unhandledCount).toBeGreaterThanOrEqual(1);
+        expect(result.external).toEqual([]);
+        await page.close();
+    });
+
+    it("inlineMath 啟用時：Worker 路徑與 1.2.1 一致會呼叫 mathRender", async () => {
+        const result = await env.openPage();
+        const {page} = result;
+        await page.evaluate(() => window.harness.mount("preview", {
+            value: "行內公式 $x^2$",
+            markdown: {inlineMath: true},
+        }));
+        await page.waitForSelector("#root .vditor-reset .language-math");
+        await new Promise((r) => setTimeout(r, 300));
+        // VditorAssetsPlugin 未輸出 katex，所以 mathRender 觸發載入 katex 會記錄於 missing，證明 mathRender 有執行
+        expect(result.missing.some((u) => u.includes("/katex/katex.min.js"))).toBe(true);
+        expect(result.external).toEqual([]);
+        await page.close();
+    });
 });
